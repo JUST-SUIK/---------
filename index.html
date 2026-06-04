@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>毕业旅行协调小助手</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: #0a0e1a;
+    color: #e0e0e0;
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+
+  /* 标题区 */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+    padding: 32px 24px;
+    background: linear-gradient(135deg, #1a1f35, #0d1225);
+    border: 1px solid #2a3050;
+    border-radius: 12px;
+  }
+  .header h1 {
+    font-size: 28px;
+    color: #5fd9ff;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+  .header p { color: #8892b0; font-size: 14px; }
+
+  /* 输入面板 */
+  .panel {
+    background: #111627;
+    border: 1px solid #2a3050;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .panel-title {
+    font-size: 16px;
+    color: #5fd9ff;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #2a3050;
+    letter-spacing: 1px;
+  }
+  .form-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .form-group { flex: 1; min-width: 200px; }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    color: #8892b0;
+    margin-bottom: 6px;
+  }
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 10px 14px;
+    background: #0a0e1a;
+    border: 1px solid #2a3050;
+    border-radius: 8px;
+    color: #e0e0e0;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus {
+    border-color: #5fd9ff;
+  }
+  .form-group select option { background: #111627; }
+
+  /* 偏好标签 */
+  .pref-tags { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .pref-tag {
+    padding: 8px 18px;
+    border: 1px solid #2a3050;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .pref-tag:hover { border-color: #5fd9ff; }
+  .pref-tag.active {
+    background: #5fd9ff22;
+    border-color: #5fd9ff;
+    color: #5fd9ff;
+  }
+
+  /* 按钮 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 32px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 600;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #5fd9ff, #3b82f6);
+    color: #fff;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px #5fd9ff44; }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid #2a3050;
+    color: #8892b0;
+  }
+  .btn-secondary:hover { border-color: #5fd9ff; color: #5fd9ff; }
+  .btn-row { display: flex; gap: 12px; margin-top: 20px; }
+
+  /* 硬约束标签 */
+  .constraint-bar {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .constraint-chip {
+    padding: 8px 16px;
+    background: #1a1f35;
+    border: 1px solid #2a3050;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #8892b0;
+  }
+  .constraint-chip span { color: #5fd9ff; font-weight: 600; }
+
+  /* 结果区 */
+  .results { margin-top: 8px; }
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .result-header h2 {
+    font-size: 18px;
+    color: #e0e0e0;
+  }
+  .result-count {
+    font-size: 13px;
+    color: #8892b0;
+    background: #1a1f35;
+    padding: 4px 12px;
+    border-radius: 12px;
+  }
+
+  /* 方案卡片 */
+  .plan-card {
+    background: #111627;
+    border: 1px solid #2a3050;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .plan-card:hover {
+    border-color: #5fd9ff44;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px #0004;
+  }
+  .plan-card.recommended {
+    border-color: #5fd9ff44;
+  }
+  .plan-card.recommended::before {
+    content: "★ 推荐";
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: #5fd9ff22;
+    color: #5fd9ff;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 12px;
+  }
+  .plan-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+  .plan-name {
+    font-size: 20px;
+    color: #fff;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .plan-type {
+    font-size: 12px;
+    color: #5fd9ff;
+    background: #5fd9ff11;
+    padding: 2px 10px;
+    border-radius: 10px;
+    display: inline-block;
+  }
+  .plan-cost {
+    text-align: right;
+  }
+  .plan-cost .total {
+    font-size: 28px;
+    color: #5fd9ff;
+    font-weight: 800;
+  }
+  .plan-cost .unit {
+    font-size: 13px;
+    color: #8892b0;
+  }
+
+  .cost-breakdown {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .cost-item {
+    background: #0a0e1a;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .cost-item .label {
+    font-size: 12px;
+    color: #8892b0;
+    margin-bottom: 4px;
+  }
+  .cost-item .value {
+    font-size: 18px;
+    color: #e0e0e0;
+    font-weight: 600;
+  }
+
+  /* 偏好匹配 */
+  .pref-match {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #2a305033;
+  }
+  .match-item {
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .match-item .yes { color: #22c55e; }
+  .match-item .no { color: #ef4444; }
+  .match-item .name { color: #8892b0; }
+
+  /* 空状态 */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #8892b0;
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.3; }
+  .empty-state p { font-size: 14px; }
+
+  /* 流程图 */
+  .flow-section {
+    background: #111627;
+    border: 1px solid #2a3050;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .flow-steps {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 16px 0;
+  }
+  .flow-step {
+    background: #1a1f35;
+    border: 1px solid #2a3050;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 13px;
+    color: #e0e0e0;
+    text-align: center;
+    min-width: 120px;
+  }
+  .flow-step.active {
+    border-color: #5fd9ff;
+    color: #5fd9ff;
+    background: #5fd9ff11;
+  }
+  .flow-arrow { color: #2a3050; font-size: 20px; }
+
+  /* 答题卡预览 */
+  .answer-section {
+    background: #111627;
+    border: 1px solid #2a3050;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 24px;
+  }
+  .answer-section h3 {
+    color: #5fd9ff;
+    font-size: 15px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #2a3050;
+  }
+  .answer-item {
+    margin-bottom: 14px;
+  }
+  .answer-item .q {
+    font-size: 13px;
+    color: #8892b0;
+    margin-bottom: 4px;
+  }
+  .answer-item .a {
+    font-size: 14px;
+    color: #e0e0e0;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 标题 -->
+  <div class="header">
+    <h1>毕业旅行协调小助手</h1>
+    <p>输入硬约束 → 自动筛选可行方案 → 终止扯皮，快速出发</p>
+  </div>
+
+  <!-- 产品流程 -->
+  <div class="flow-section">
+    <div class="panel-title">产品逻辑流程</div>
+    <div class="flow-steps">
+      <div class="flow-step active">录入约束</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step active">偏好排序</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step active">目的地库筛选</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step active">自动出方案</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">线下选定</div>
+    </div>
+  </div>
+
+  <!-- 输入面板 -->
+  <div class="panel">
+    <div class="panel-title">约束条件输入</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>出行天数上限</label>
+        <input type="number" id="days" value="3" min="1" max="7">
+      </div>
+      <div class="form-group">
+        <label>单人预算上限（元）</label>
+        <input type="number" id="budget" value="1500" min="100" step="100">
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom: 0;">
+      <label>目的地偏好（点击选择，支持多选，按优先级排序）</label>
+      <div class="pref-tags" id="prefTags">
+        <div class="pref-tag active" data-val="临海古城">临海古城</div>
+        <div class="pref-tag active" data-val="纯海边">纯海边</div>
+        <div class="pref-tag active" data-val="内陆古城">内陆古城</div>
+        <div class="pref-tag" data-val="山水自然">山水自然</div>
+        <div class="pref-tag" data-val="都市休闲">都市休闲</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnGenerate">生成方案</button>
+      <button class="btn btn-secondary" id="btnReset">重置</button>
+    </div>
+  </div>
+
+  <!-- 硬约束展示 -->
+  <div class="constraint-bar" id="constraintBar">
+    <div class="constraint-chip">天数上限：<span id="cDays">3</span> 天</div>
+    <div class="constraint-chip">单人预算：<span id="cBudget">1500</span> 元</div>
+    <div class="constraint-chip">偏好标签：<span id="cPref">临海古城 > 纯海边 > 内陆古城</span></div>
+  </div>
+
+  <!-- 结果区 -->
+  <div class="results" id="results">
+    <div class="empty-state">
+      <div class="icon">📋</div>
+      <p>设置约束条件后点击「生成方案」，自动筛选可行行程</p>
+    </div>
+  </div>
+
+  <!-- 答题卡参考 -->
+  <div class="answer-section">
+    <h3>答题卡参考（可直接复制）</h3>
+    <div class="answer-item">
+      <div class="q">02 一句话介绍</div>
+      <div class="a">基于硬约束自动筛选可行目的地并输出费用明细的毕业旅行方案生成器。</div>
+    </div>
+    <div class="answer-item">
+      <div class="q">03 AI 工具名称</div>
+      <div class="a">Claude Code</div>
+    </div>
+    <div class="answer-item">
+      <div class="q">04 首条提示词</div>
+      <div class="a">四人毕业旅行，A仅能请假3天、单人预算1500元、偏好海边和古城、异地出发，反复讨论无果。选定A路线（快速出方案），帮我生成一个HTML单文件原型：输入天数+预算+偏好 → 自动筛选目的地 → 输出2~3套合规方案卡片。</div>
+    </div>
+    <div class="answer-item">
+      <div class="q">05 不满意之处</div>
+      <div class="a">首次输出目的地数据库仅有3个城市，覆盖面不足；费用结构只有总额没有明细拆分；偏好匹配没有标注每人是否满意。</div>
+    </div>
+    <div class="answer-item">
+      <div class="q">06 迭代逻辑</div>
+      <div class="a">第一轮：要求扩充目的地库至8个城市并补充类型标签。第二轮：要求费用拆分为路费/住宿/餐饮三项明细。第三轮：增加每人偏好匹配标注（✓/✗）和推荐排序逻辑。第四轮：调整视觉风格为暗色科技感，增加流程图和答题卡参考区。</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+try {
+
+// 目的地数据库
+const destinations = [
+  { name: "台州临海", type: "临海古城", transport: 420, hotel: 540, food: 360, days: 3, desc: "江南长城+桃渚古城+东湖，古城与海滨兼得" },
+  { name: "泉州", type: "临海古城", transport: 380, hotel: 480, food: 340, days: 3, desc: "海上丝绸之路起点，古城+蟳埔渔村+崇武海岸" },
+  { name: "潮州+汕头", type: "临海古城", transport: 350, hotel: 420, food: 380, days: 3, desc: "千年潮州古城+南澳岛海边，美食天堂" },
+  { name: "青岛", type: "纯海边", transport: 480, hotel: 520, food: 380, days: 3, desc: "栈桥+八大关+崂山，经典海滨城市" },
+  { name: "北海+涠洲岛", type: "纯海边", transport: 520, hotel: 480, food: 320, days: 3, desc: "银滩+涠洲岛火山岛，性价比海岛游" },
+  { name: "舟山", type: "纯海边", transport: 320, hotel: 500, food: 350, days: 3, desc: "东极岛+朱家尖+普陀山，长三角近海首选" },
+  { name: "平遥古城", type: "内陆古城", transport: 380, hotel: 360, food: 300, days: 3, desc: "世界文化遗产，明清古建筑群+平遥牛肉" },
+  { name: "凤凰古城", type: "内陆古城", transport: 350, hotel: 380, food: 280, days: 3, desc: "沱江泛舟+吊脚楼+苗寨风情" },
+  { name: "丽江古城", type: "内陆古城", transport: 550, hotel: 420, food: 350, days: 3, desc: "玉龙雪山+束河古镇+纳西文化" },
+  { name: "黄山+宏村", type: "山水自然", transport: 300, hotel: 450, food: 300, days: 3, desc: "黄山云海+宏村水墨画乡村" },
+  { name: "桂林+阳朔", type: "山水自然", transport: 350, hotel: 400, food: 280, days: 3, desc: "漓江竹筏+阳朔西街+十里画廊" },
+  { name: "成都", type: "都市休闲", transport: 400, hotel: 450, food: 400, days: 3, desc: "大熊猫基地+宽窄巷子+火锅之都" },
+];
+
+// 偏好标签选择
+let selectedPrefs = ["临海古城", "纯海边", "内陆古城"];
+
+function initPrefTags() {
+  document.querySelectorAll('.pref-tag').forEach(tag => {
+    tag.addEventListener('click', function() {
+      const val = this.dataset.val;
+      if (this.classList.contains('active')) {
+        this.classList.remove('active');
+        selectedPrefs = selectedPrefs.filter(p => p !== val);
+      } else {
+        this.classList.add('active');
+        selectedPrefs.push(val);
+      }
+    });
+  });
+}
+
+// 生成方案
+function generate() {
+  const days = parseInt(document.getElementById('days').value) || 3;
+  const budget = parseInt(document.getElementById('budget').value) || 1500;
+  const prefs = selectedPrefs.length > 0 ? selectedPrefs : ["临海古城", "纯海边", "内陆古城"];
+
+  // 更新约束展示
+  document.getElementById('cDays').textContent = days;
+  document.getElementById('cBudget').textContent = budget;
+  document.getElementById('cPref').textContent = prefs.join(' > ');
+
+  // 筛选
+  const filtered = destinations
+    .filter(d => d.days <= days && (d.transport + d.hotel + d.food) <= budget)
+    .sort((a, b) => {
+      const ia = prefs.indexOf(a.type);
+      const ib = prefs.indexOf(b.type);
+      const sa = ia === -1 ? 99 : ia;
+      const sb = ib === -1 ? 99 : ib;
+      if (sa !== sb) return sa - sb;
+      return (a.transport + a.hotel + a.food) - (b.transport + b.hotel + b.food);
+    })
+    .slice(0, 3);
+
+  // 渲染
+  const container = document.getElementById('results');
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">😕</div>
+        <p>没有符合条件的目的地，请放宽天数或预算限制</p>
+      </div>`;
+    return;
+  }
+
+  const personPrefs = [
+    { name: "A", want: "不想浪费假期、拒绝长途" },
+    { name: "B", want: "严控花销、拒绝隐性消费" },
+    { name: "C", want: "偏好海边" },
+    { name: "我", want: "偏好古城" },
+  ];
+
+  let html = `
+    <div class="result-header">
+      <h2>可行方案</h2>
+      <div class="result-count">共 ${filtered.length} 套</div>
+    </div>`;
+
+  filtered.forEach((d, i) => {
+    const total = d.transport + d.hotel + d.food;
+    const isRec = i === 0;
+    const budgetPercent = Math.round((total / budget) * 100);
+
+    html += `
+      <div class="plan-card ${isRec ? 'recommended' : ''}">
+        <div class="plan-top">
+          <div>
+            <div class="plan-name">${d.name}</div>
+            <div class="plan-type">${d.type}</div>
+            <div style="font-size:13px;color:#8892b0;margin-top:8px;">${d.desc}</div>
+          </div>
+          <div class="plan-cost">
+            <div class="total">¥${total}</div>
+            <div class="unit">/人 · ${d.days}天</div>
+            <div class="budget-percent" style="font-size:12px;color:${budgetPercent > 90 ? '#ffb23f' : '#22c55e'};margin-top:4px;">
+              预算使用 ${budgetPercent}%
+            </div>
+          </div>
+        </div>
+        <div class="cost-breakdown">
+          <div class="cost-item">
+            <div class="label">交通路费</div>
+            <div class="value">¥${d.transport}</div>
+          </div>
+          <div class="cost-item">
+            <div class="label">住宿${d.days}晚</div>
+            <div class="value">¥${d.hotel}</div>
+          </div>
+          <div class="cost-item">
+            <div class="label">餐饮${d.days}天</div>
+            <div class="value">¥${d.food}</div>
+          </div>
+        </div>
+        <div class="pref-match">
+          <span style="font-size:12px;color:#8892b0;margin-right:8px;">偏好匹配：</span>`;
+
+    personPrefs.forEach(p => {
+      let match = false;
+      if (p.name === "C" && (d.type === "纯海边" || d.type === "临海古城")) match = true;
+      if (p.name === "我" && (d.type === "内陆古城" || d.type === "临海古城")) match = true;
+      if (p.name === "A" && d.days <= 3) match = true;
+      if (p.name === "B" && budgetPercent <= 80) match = true;
+      html += `
+          <div class="match-item">
+            <span class="${match ? 'yes' : 'no'}">${match ? '✓' : '✗'}</span>
+            <span class="name">${p.name}（${p.want}）</span>
+          </div>`;
+    });
+
+    html += `
+        </div>
+      </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+// 重置
+function resetForm() {
+  document.getElementById('days').value = 3;
+  document.getElementById('budget').value = 1500;
+  selectedPrefs = ["临海古城", "纯海边", "内陆古城"];
+  document.querySelectorAll('.pref-tag').forEach(tag => {
+    tag.classList.toggle('active', selectedPrefs.includes(tag.dataset.val));
+  });
+  document.getElementById('results').innerHTML = `
+    <div class="empty-state">
+      <div class="icon">📋</div>
+      <p>设置约束条件后点击「生成方案」，自动筛选可行行程</p>
+    </div>`;
+}
+
+// 页面加载初始化
+window.addEventListener('DOMContentLoaded', function() {
+  try {
+    // 绑定按钮事件
+    document.getElementById('btnGenerate').addEventListener('click', generate);
+    document.getElementById('btnReset').addEventListener('click', resetForm);
+    // 初始化偏好标签
+    initPrefTags();
+    // 自动生成初始方案
+    generate();
+  } catch(e) {
+    document.getElementById('results').innerHTML =
+      '<div class="empty-state"><div class="icon">⚠️</div><p>初始化出错：' + e.message + '</p></div>';
+  }
+});
+
+} catch(globalErr) {
+  document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('results').innerHTML =
+      '<div class="empty-state"><div class="icon">⚠️</div><p>脚本错误：' + globalErr.message + '</p></div>';
+  });
+}
+</script>
+</body>
+</html>
